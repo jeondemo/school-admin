@@ -1,4 +1,4 @@
-const CACHE_NAME = 'school-admin-v7-netfirst';
+const CACHE_NAME = 'school-admin-v8-netfirst';
 const PRECACHE = ['./manifest.json'];
 
 self.addEventListener('install', (event) => {
