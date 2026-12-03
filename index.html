@@ -435,8 +435,28 @@ function OperationsTab({ showToast }) {
     } catch(e) { showToast("잠금 해제 실패: " + e.message, "err"); }
   }
 
+  async function handleServiceToggle() {
+    const ending = !(status && status.serviceEnded);
+    const msg = ending
+      ? "스쿨버스 알림 서비스를 종료하시겠습니까?\n미탑승·운행취소·모의고사 알림톡이 모두 중단됩니다."
+      : "스쿨버스 알림 서비스를 다시 시작하시겠습니까?";
+    if (!window.confirm(msg)) return;
+    const pw = window.prompt("비밀번호를 입력하세요");
+    if (pw === null) return;
+    if (pw !== "1111") {
+      showToast("❌ 비밀번호가 올바르지 않습니다.", "err");
+      return;
+    }
+    setBusy("service");
+    const res = await callApi(ending ? "setServiceEnded" : "setServiceResumed");
+    showToast(res.message || (res.success ? "완료" : "실패"), res.success ? "ok" : "err");
+    if (res.success) await loadStatus();
+    setBusy(null);
+  }
+
   const statusInfo = React.useMemo(() => {
     if (!status) return { dot: "#7a90a8", label: "확인 중…" };
+    if (status.serviceEnded) return { dot: "#ff4757", label: "서비스 종료됨" };
     if (status.cancelled && status.cancelNotifToday) return { dot: "#ff4757", label: "오늘 운행 취소" };
     if (status.cancelled) return { dot: "#f5c842", label: "오늘 알림 차단" };
     if (status.cancelledTomorrow && status.cancelNotifTomorrow) return { dot: "#ff4757", label: "내일 운행 취소" };
@@ -530,6 +550,28 @@ function OperationsTab({ showToast }) {
         <button onClick={handleUnlockDevice}
           className="w-full bg-amber-400/[0.15] border border-amber-400/40 rounded-xl py-2.5 text-amber-400 text-xs font-medium">
           🔓 잠금 해제
+        </button>
+      </div>
+
+      <div className="text-[11px] text-white/50 mt-3.5 mb-2 pl-1 tracking-[0.08em]">🛑 서비스 관리</div>
+
+      <div className={`rounded-2xl p-3.5 border ${status && status.serviceEnded ? "bg-emerald-400/[0.08] border-emerald-400/30" : "bg-red-500/[0.08] border-red-500/30"}`}>
+        <div className="flex items-center gap-2 mb-1.5">
+          <span>{status && status.serviceEnded ? "▶️" : "🛑"}</span>
+          <span className={`text-sm font-medium ${status && status.serviceEnded ? "text-emerald-300" : "text-red-400"}`}>
+            {status && status.serviceEnded ? "알림 서비스 재개" : "알림 서비스 종료"}
+          </span>
+        </div>
+        <div className="text-[11px] text-white/55 leading-relaxed mb-2.5">
+          {status && status.serviceEnded
+            ? "현재 모든 알림톡 발송이 중단된 상태입니다. 다시 시작하려면 아래 버튼을 누르세요."
+            : "미탑승·운행취소·모의고사 알림톡 발송을 모두 중단합니다. 언제든 재개할 수 있습니다."}
+        </div>
+        <button onClick={handleServiceToggle} disabled={busy === "service" || !status}
+          className={`w-full rounded-xl py-3 text-white text-[13px] font-medium disabled:opacity-50 ${
+            status && status.serviceEnded ? "bg-gradient-to-br from-emerald-500 to-emerald-700" : "bg-gradient-to-br from-red-600 to-red-900"
+          }`}>
+          {busy === "service" ? "처리 중…" : (status && status.serviceEnded ? "▶️ 서비스 재개" : "🛑 서비스 종료")}
         </button>
       </div>
     </div>
